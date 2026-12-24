@@ -21,25 +21,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
 
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
           node-version: '20'
 
-      # Sources are skipped when their recorded content hash matches (docs/diagrams/exports/.hashes/<source>.hash).
-      # The renderer or this workflow changing can alter every export, so those changes re-render everything.
+      # A source is rendered only when its recorded content hash no longer matches, so a current export is never
+      # redrawn (another machine would produce different bytes). Bump RENDER_HASH_VERSION to redraw everything.
       - name: Render Mermaid diagrams
         run: |
-          chmod +x bin/render_diagrams || true
-          FORCE_ARG=""
-          if git diff --name-only "origin/${{ github.base_ref || github.event.repository.default_branch }}...HEAD" | grep -qE '^(bin/render_diagrams|\.github/workflows/diagrams\.yml)$'; then
-            FORCE_ARG="--force"
-          fi
-          ./bin/render_diagrams $FORCE_ARG
-        shell: bash
+          # Ubuntu runners block Chromium's sandbox for unprivileged processes.
+          echo '{"args":["--no-sandbox"]}' > "$RUNNER_TEMP/puppeteer.json"
+          MERMAID_PUPPETEER_CONFIG="$RUNNER_TEMP/puppeteer.json" bin/render_diagrams
 
       - name: Verify rendered PNGs are up to date
         run: |
