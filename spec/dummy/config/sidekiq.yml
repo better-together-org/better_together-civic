@@ -1,0 +1,26 @@
+default: &default
+  url: <%= ENV["REDIS_URL"] || 'redis://localhost:6379' %>
+  # Sidekiq reads [name, N] as a fetch WEIGHT: the queue is added to the poll list
+  # N times, so a HIGHER number is polled first more often. Plain names weigh 1.
+  queues:
+    - default
+    - platform_sync
+    - mailers
+    - metrics
+    - weather
+    - maintenance
+    - es_indexing
+    - geocoding
+    - notifications
+    - webhooks
+    - low_priority
+
+development:
+  <<: *default
+  verbose: true
+
+test:
+  <<: *default
+
+production:
+  <<: *default

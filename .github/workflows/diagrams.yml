@@ -1,0 +1,47 @@
+name: Diagrams Check
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    branches: [ "**" ]
+  push:
+    branches: [main]
+
+# A newer push to the same PR makes the older run pointless; cancel it.
+concurrency:
+  group: diagrams-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+
+      # A source is rendered only when its recorded content hash no longer matches, so a current export is never
+      # redrawn (another machine would produce different bytes). Bump RENDER_HASH_VERSION to redraw everything.
+      - name: Render Mermaid diagrams
+        run: |
+          # Ubuntu runners block Chromium's sandbox for unprivileged processes.
+          echo '{"args":["--no-sandbox"]}' > "$RUNNER_TEMP/puppeteer.json"
+          MERMAID_PUPPETEER_CONFIG="$RUNNER_TEMP/puppeteer.json" bin/render_diagrams
+
+      - name: Verify rendered PNGs are up to date
+        run: |
+          CHANGED=$(git status --porcelain -- docs/diagrams/exports | wc -l)
+          if [ "$CHANGED" -gt 0 ]; then
+            echo "Diagram exports are out of date. Please run bin/render_diagrams and commit the updated files." >&2
+            echo "Changed files:" >&2
+            git status --porcelain -- docs/diagrams/exports >&2 || true
+            exit 1
+          fi
+        shell: bash
