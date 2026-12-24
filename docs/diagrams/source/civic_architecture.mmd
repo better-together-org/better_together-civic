@@ -1,0 +1,6 @@
+flowchart TD
+    host["Host app"] --> civic["better_together-civic<br/>offices, mandates, parties, elections, meetings"]
+    host --> ce["Community Engine<br/>communities, memberships, roles, geography"]
+    civic --> ce
+    civic -. "uses extension points" .-> seams["Community subtypes and their roles<br/>membership dates<br/>sitemap and listing hooks"]
+    seams --> ce

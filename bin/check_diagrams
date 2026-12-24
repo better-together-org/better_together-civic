@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Mirrors the diagrams CI job: re-renders what changed and fails if that rewrote any committed export.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+fingerprint() { { git ls-files -co --exclude-standard -- docs/diagrams | sort | xargs -r sha256sum; } | sha256sum; }
+before=$(fingerprint)
+bin/render_diagrams
+if [ "$before" != "$(fingerprint)" ]; then
+  echo "Diagrams were stale. Review and commit the regenerated files:" >&2
+  git status --short -- docs/diagrams >&2
+  exit 1
+fi
+echo "Diagrams are current."

@@ -1,0 +1,90 @@
+# Development stack for this gem, shaped like Community Engine's own: PostGIS, Redis, the dummy app, its Sidekiq worker,
+# a Chromium-bearing test image and MailHog.
+#   bin/dc up -d                          start everything
+#   bin/dc-run bundle exec rspec spec     run specs in the test image, in this network
+# Names and ports differ from Community Engine's and the Stripe gem's so the stacks can run together on one host.
+
+volumes:
+  bundle-gems:
+  db-data:
+  redis-data:
+
+x-env: &env
+  env_file:
+    - path: ./.env
+      required: false
+
+x-app-shared: &app-shared
+  <<: *env
+  image: better-together/civic-gem:dev
+  build:
+    context: .
+    dockerfile: ./Dockerfile.dev
+  working_dir: /better_together-civic
+  volumes:
+    - .:/better_together-civic
+    - bundle-gems:/usr/local/bundle/
+  extra_hosts:
+    - 'host.docker.internal:host-gateway'
+  environment:
+    BUNDLE_GEMFILE: /better_together-civic/Gemfile
+    DB_HOST: db
+    DB_PORT: 5432
+    DB_USERNAME: postgres
+    DB_PASSWORD: postgres
+    REDIS_URL: redis://redis:6379/0
+    BASE_URL: ${BASE_URL:-http://localhost:3410}
+    HOME: /tmp
+  # Run as the host user so files written to the bind mount (log, tmp, coverage) are not root-owned.
+  user: '${DC_UID:-1000}:${DC_GID:-1000}'
+  depends_on:
+    - db
+    - redis
+
+services:
+  # The dummy app (spec/dummy), published on 3410.
+  app:
+    <<: *app-shared
+    working_dir: /better_together-civic/spec/dummy
+    command: bin/rails server -b 0.0.0.0 -p 3000 -P /tmp/dummy-server.pid
+    ports:
+      - '3410:3000'
+
+  sidekiq:
+    <<: *app-shared
+    working_dir: /better_together-civic/spec/dummy
+    command: bundle exec sidekiq -C config/sidekiq.yml
+    depends_on:
+      - app
+
+  # One-off commands and specs: `bin/dc-run ...`. Not started by `up`.
+  test:
+    <<: *app-shared
+    profiles: ['tools']
+
+  db:
+    image: imresamu/postgis:17-recent
+    container_name: bt-civic-db
+    environment:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    ports:
+      - '5443:5432'
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: bt-civic-redis
+    command: redis-server
+    volumes:
+      - redis-data:/data
+    ports:
+      - '6383:6379'
+
+  mail-server:
+    image: mailhog/mailhog
+    container_name: bt-civic-smtp
+    ports:
+      - '1027:1025'
+      - '8027:8025'
+
