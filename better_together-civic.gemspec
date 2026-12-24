@@ -14,7 +14,7 @@ Gem::Specification.new do |spec|
                        'Community Engine, for hosts that serve civic life.'
   spec.homepage      = 'https://github.com/better-together-org/better_together-civic'
   spec.license       = 'LGPL-3.0-or-later'
-  spec.required_ruby_version = '>= 3.2' # rubocop:todo Gemspec/RequiredRubyVersion
+  spec.required_ruby_version = '>= 3.3' # rubocop:todo Gemspec/RequiredRubyVersion
 
   spec.files = Dir['app/**/*', 'config/locales/*.yml', 'config/routes.rb', 'db/migrate/*.rb', 'lib/**/*',
                    'README.md', 'CHANGELOG.md', 'LICENSE*']
