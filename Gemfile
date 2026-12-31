@@ -74,7 +74,7 @@ group :development, :test do
   # Fuubar for fancy test progress bar
   gem 'fuubar'
   # Help with managing translation databasde
-  gem 'i18n-tasks', '~> 1.1.2'
+  gem 'i18n-tasks', '~> 1.3.0'
   # Pry for a powerful shell alternative to IRB
   # Parallel RSpec for running specs concurrently across multiple CPU cores
   gem 'parallel_rspec'
