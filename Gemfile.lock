@@ -365,7 +365,7 @@ GEM
     et-orbi (1.4.2)
       tzinfo
     event_stream_parser (1.0.2)
-    excon (1.24.0)
+    excon (1.25.0)
     execjs (2.10.2)
       json (>= 2)
     factory_bot (6.7.0)
